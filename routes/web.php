@@ -1,20 +1,22 @@
 <?php
 
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\JobController;
-use App\Http\Controllers\TrainingController;
-use App\Http\Controllers\CartController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\SellerController;
-use App\Http\Controllers\ClientController;
-use App\Http\Controllers\EmployeeController;
-use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\DiagnosisController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\JobController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SellerController;
+use App\Http\Controllers\TrainingController;
+use App\Http\Controllers\WishlistController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,69 +25,74 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
-Route::get('/products/{id}', [ProductController::class, 'show'])->name('products.show');
+Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
 Route::get('/trainings', [TrainingController::class, 'index'])->name('trainings.index');
-Route::get('/trainings/{id}/watch', [TrainingController::class, 'watch'])->name('trainings.watch');
+Route::get('/trainings/{training}/watch', [TrainingController::class, 'watch'])->name('trainings.watch');
 
-Route::get('/diagnosis', [\App\Http\Controllers\DiagnosisController::class, 'index'])->name('diagnosis.index');
-Route::post('/diagnosis', [\App\Http\Controllers\DiagnosisController::class, 'analyze'])->name('diagnosis.analyze');
+Route::middleware('throttle:10,1')->group(function () {
+    Route::get('/diagnosis', [DiagnosisController::class, 'index'])->name('diagnosis.index');
+    Route::post('/diagnosis', [DiagnosisController::class, 'analyze'])->name('diagnosis.analyze');
+});
 
 /*
 |--------------------------------------------------------------------------
 | Authentication Routes
 |--------------------------------------------------------------------------
 */
-Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login']);
+Route::middleware('throttle:5,1')->group(function () {
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'login']);
+    Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/register', [RegisterController::class, 'register']);
+    Route::get('/password/reset', [ResetPasswordController::class, 'showResetForm'])->name('password.request');
+    Route::post('/password/email', [ResetPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::post('/password/reset', [ResetPasswordController::class, 'reset'])->name('password.update');
+});
+
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
-Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('/register', [RegisterController::class, 'register']);
-Route::get('/password/reset', [ResetPasswordController::class, 'showResetForm'])->name('password.request');
-Route::post('/password/email', [ResetPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
-Route::post('/password/reset', [ResetPasswordController::class, 'reset'])->name('password.update');
 
 /*
 |--------------------------------------------------------------------------
 | Client Routes (Authenticated + role:client)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:client'])->prefix('client')->group(function () {
-    Route::get('/dashboard', [ClientController::class, 'dashboard'])->name('client.dashboard');
-    Route::get('/profile', [ClientController::class, 'profile'])->name('client.profile');
-    Route::put('/profile', [ClientController::class, 'updateProfile'])->name('client.profile.update');
-    Route::get('/orders', [ClientController::class, 'orders'])->name('client.orders');
-    Route::get('/orders/{id}', [ClientController::class, 'viewOrder'])->name('client.order.show');
-    Route::post('/orders/{id}/cancel', [ClientController::class, 'cancelOrder'])->name('client.order.cancel');
-    Route::get('/wishlist', [WishlistController::class, 'index'])->name('client.wishlist');
-    Route::post('/complaints', [ComplaintController::class, 'store'])->name('client.complaints.store');
+Route::middleware(['auth', 'role:client'])->prefix('client')->name('client.')->group(function () {
+    Route::get('/dashboard', [ClientController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile', [ClientController::class, 'profile'])->name('profile');
+    Route::put('/profile', [ClientController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/orders', [ClientController::class, 'orders'])->name('orders');
+    Route::get('/orders/{order}', [ClientController::class, 'viewOrder'])->name('order.show');
+    Route::post('/orders/{order}/cancel', [ClientController::class, 'cancelOrder'])->name('order.cancel');
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
+    Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
 });
 
 /*
 |--------------------------------------------------------------------------
-| Cart Routes
+| Cart Routes (Authenticated + role:client)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:client'])->prefix('cart')->group(function () {
-    Route::get('/', [CartController::class, 'index'])->name('cart.index');
-    Route::post('/add/{product}', [CartController::class, 'add'])->name('cart.add');
-    Route::put('/update/{id}', [CartController::class, 'update'])->name('cart.update');
-    Route::delete('/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
+Route::middleware(['auth', 'role:client'])->prefix('cart')->name('cart.')->group(function () {
+    Route::get('/', [CartController::class, 'index'])->name('index');
+    Route::post('/add/{product}', [CartController::class, 'add'])->name('add');
+    Route::put('/update/{id}', [CartController::class, 'update'])->name('update');
+    Route::delete('/remove/{id}', [CartController::class, 'remove'])->name('remove');
 });
 
 /*
 |--------------------------------------------------------------------------
-| Wishlist Routes
+| Wishlist Routes (Authenticated + role:client)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:client'])->prefix('wishlist')->group(function () {
-    Route::post('/add/{product}', [WishlistController::class, 'add'])->name('wishlist.add');
-    Route::delete('/remove/{id}', [WishlistController::class, 'remove'])->name('wishlist.remove');
+Route::middleware(['auth', 'role:client'])->prefix('wishlist')->name('wishlist.')->group(function () {
+    Route::post('/add/{product}', [WishlistController::class, 'add'])->name('add');
+    Route::delete('/remove/{id}', [WishlistController::class, 'remove'])->name('remove');
 });
 
 /*
 |--------------------------------------------------------------------------
-| Order & Checkout Routes
+| Order & Checkout Routes (Authenticated + role:client)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:client'])->group(function () {
@@ -94,7 +101,7 @@ Route::middleware(['auth', 'role:client'])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| Job Application Routes
+| Job Application Routes (Authenticated)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth'])->group(function () {
@@ -106,16 +113,16 @@ Route::middleware(['auth'])->group(function () {
 | Seller Routes (Authenticated + role:seller)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:seller'])->prefix('seller')->group(function () {
-    Route::get('/dashboard', [SellerController::class, 'dashboard'])->name('seller.dashboard');
-    Route::get('/products', [SellerController::class, 'products'])->name('seller.products');
-    Route::get('/products/create', [SellerController::class, 'createProduct'])->name('seller.products.create');
-    Route::post('/products', [SellerController::class, 'storeProduct'])->name('seller.products.store');
-    Route::get('/products/{id}/edit', [SellerController::class, 'editProduct'])->name('seller.products.edit');
-    Route::put('/products/{id}', [SellerController::class, 'updateProduct'])->name('seller.products.update');
-    Route::delete('/products/{id}', [SellerController::class, 'destroyProduct'])->name('seller.products.destroy');
-    Route::delete('/products/image/{image}', [SellerController::class, 'deleteProductImage'])->name('seller.products.delete-image');
-    Route::get('/orders', [SellerController::class, 'orders'])->name('seller.orders');
+Route::middleware(['auth', 'role:seller'])->prefix('seller')->name('seller.')->group(function () {
+    Route::get('/dashboard', [SellerController::class, 'dashboard'])->name('dashboard');
+    Route::get('/products', [SellerController::class, 'products'])->name('products');
+    Route::get('/products/create', [SellerController::class, 'createProduct'])->name('products.create');
+    Route::post('/products', [SellerController::class, 'storeProduct'])->name('products.store');
+    Route::get('/products/{product}/edit', [SellerController::class, 'editProduct'])->name('products.edit');
+    Route::put('/products/{product}', [SellerController::class, 'updateProduct'])->name('products.update');
+    Route::delete('/products/{product}', [SellerController::class, 'destroyProduct'])->name('products.destroy');
+    Route::delete('/products/image/{image}', [SellerController::class, 'deleteProductImage'])->name('products.delete-image');
+    Route::get('/orders', [SellerController::class, 'orders'])->name('orders');
 });
 
 /*
@@ -123,11 +130,11 @@ Route::middleware(['auth', 'role:seller'])->prefix('seller')->group(function () 
 | Employee Routes (Authenticated + role:employee)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:employee'])->prefix('employee')->group(function () {
-    Route::get('/dashboard', [EmployeeController::class, 'dashboard'])->name('employee.dashboard');
-    Route::get('/profile', [EmployeeController::class, 'profile'])->name('employee.profile');
-    Route::put('/profile', [EmployeeController::class, 'updateProfile'])->name('employee.profile.update');
-    Route::get('/applications', [EmployeeController::class, 'applications'])->name('employee.applications');
+Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee.')->group(function () {
+    Route::get('/dashboard', [EmployeeController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile', [EmployeeController::class, 'profile'])->name('profile');
+    Route::put('/profile', [EmployeeController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/applications', [EmployeeController::class, 'applications'])->name('applications');
 });
 
 /*
@@ -135,35 +142,22 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->group(function
 | Admin Routes (Authenticated + role:admin)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
-    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
-    
-    // User Management
-    Route::get('/users', [AdminController::class, 'users'])->name('admin.users');
-    Route::put('/users/{id}/role', [AdminController::class, 'updateUserRole'])->name('admin.users.update-role');
-    Route::delete('/users/{id}', [AdminController::class, 'deleteUser'])->name('admin.users.delete');
-    
-    // Product Management
-    Route::get('/products/pending', [AdminController::class, 'pendingProducts'])->name('admin.products.pending');
-    Route::post('/products/{id}/approve', [AdminController::class, 'approveProduct'])->name('admin.products.approve');
-    Route::post('/products/{id}/reject', [AdminController::class, 'rejectProduct'])->name('admin.products.reject');
-    
-    // Training Management
-    Route::get('/trainings', [AdminController::class, 'trainings'])->name('admin.trainings');
-    Route::get('/trainings/create', [AdminController::class, 'createTraining'])->name('admin.trainings.create');
-    Route::post('/trainings', [AdminController::class, 'storeTraining'])->name('admin.trainings.store');
-    Route::delete('/trainings/{id}', [AdminController::class, 'deleteTraining'])->name('admin.trainings.delete');
-    
-    // Complaint Management
-    Route::get('/complaints', [AdminController::class, 'complaints'])->name('admin.complaints');
-    Route::post('/complaints/{id}/resolve', [AdminController::class, 'resolveComplaint'])->name('admin.complaints.resolve');
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::put('/users/{user}/role', [AdminController::class, 'updateUserRole'])->name('users.update-role');
+    Route::delete('/users/{user}', [AdminController::class, 'deleteUser'])->name('users.delete');
+
+    Route::get('/products/pending', [AdminController::class, 'pendingProducts'])->name('products.pending');
+    Route::post('/products/{product}/approve', [AdminController::class, 'approveProduct'])->name('products.approve');
+    Route::post('/products/{product}/reject', [AdminController::class, 'rejectProduct'])->name('products.reject');
+
+    Route::get('/trainings', [AdminController::class, 'trainings'])->name('trainings');
+    Route::get('/trainings/create', [AdminController::class, 'createTraining'])->name('trainings.create');
+    Route::post('/trainings', [AdminController::class, 'storeTraining'])->name('trainings.store');
+    Route::delete('/trainings/{training}', [AdminController::class, 'deleteTraining'])->name('trainings.delete');
+
+    Route::get('/complaints', [AdminController::class, 'complaints'])->name('complaints');
+    Route::post('/complaints/{complaint}/resolve', [AdminController::class, 'resolveComplaint'])->name('complaints.resolve');
 });
-
-/*
-|--------------------------------------------------------------------------
-| Complaint Routes
-|--------------------------------------------------------------------------
-
-Route::middleware(['auth'])->group(function () {
-    Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
-});*/

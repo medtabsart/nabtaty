@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductImage;
@@ -43,7 +44,7 @@ class SellerController extends Controller
 
     public function createProduct(): View
     {
-        $categories = \App\Models\Category::all();
+        $categories = Category::all();
         return view('seller.products-create', compact('categories'));
     }
 
@@ -85,20 +86,19 @@ class SellerController extends Controller
             ->with('success', 'Produit créé avec succès. En attente d\'approbation.');
     }
 
-    public function editProduct($id): View
+    public function editProduct(Product $product): View
     {
-        $product = Product::where('user_id', auth()->id())
-            ->with('images')
-            ->findOrFail($id);
+        $this->authorizeSellerProduct($product);
 
-        $categories = \App\Models\Category::all();
+        $product->load('images');
+        $categories = Category::all();
 
         return view('seller.products-edit', compact('product', 'categories'));
     }
 
-    public function updateProduct(Request $request, $id): RedirectResponse
+    public function updateProduct(Request $request, Product $product): RedirectResponse
     {
-        $product = Product::where('user_id', auth()->id())->findOrFail($id);
+        $this->authorizeSellerProduct($product);
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -134,9 +134,9 @@ class SellerController extends Controller
             ->with('success', 'Produit mis à jour avec succès.');
     }
 
-    public function destroyProduct($id): RedirectResponse
+    public function destroyProduct(Product $product): RedirectResponse
     {
-        $product = Product::where('user_id', auth()->id())->findOrFail($id);
+        $this->authorizeSellerProduct($product);
 
         foreach ($product->images as $image) {
             Storage::disk('public')->delete($image->image_path);
@@ -147,10 +147,11 @@ class SellerController extends Controller
         return back()->with('success', 'Produit supprimé avec succès.');
     }
 
-    public function deleteProductImage($imageId): RedirectResponse
+    public function deleteProductImage(ProductImage $image): RedirectResponse
     {
-        $image = ProductImage::whereHas('product', fn($q) => $q->where('user_id', auth()->id()))
-            ->findOrFail($imageId);
+        if ($image->product->user_id !== auth()->id()) {
+            abort(403);
+        }
 
         Storage::disk('public')->delete($image->image_path);
         $image->delete();
@@ -166,5 +167,12 @@ class SellerController extends Controller
             ->paginate(20);
 
         return view('seller.orders', compact('orders'));
+    }
+
+    private function authorizeSellerProduct(Product $product): void
+    {
+        if ($product->user_id !== auth()->id()) {
+            abort(403, 'Vous n\'êtes pas autorisé à modifier ce produit.');
+        }
     }
 }

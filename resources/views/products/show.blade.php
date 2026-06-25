@@ -10,14 +10,14 @@
             {{-- Product Images --}}
             <div>
                 <div class="bg-gray-100 rounded-lg overflow-hidden mb-4">
-                    <img src="{{ asset('storage/' . ($product->main_image ?? 'default-product.jpg')) }}" 
-                         alt="{{ $product->name }}" id="mainImage" class="w-full h-96 object-cover">
+                    <img src="{{ asset('storage/' . e($product->main_image ?? 'default-product.jpg')) }}"
+                         alt="{{ e($product->name) }}" id="mainImage" class="w-full h-96 object-cover">
                 </div>
                 @if($product->images->count() > 1)
                 <div class="flex gap-2 overflow-x-auto">
                     @foreach($product->images as $image)
-                    <img src="{{ asset('storage/' . $image->image) }}" 
-                         alt="Thumbnail" 
+                    <img src="{{ asset('storage/' . e($image->image_path)) }}"
+                         alt="Aperçu"
                          class="w-20 h-20 object-cover rounded cursor-pointer hover:opacity-75"
                          onclick="document.getElementById('mainImage').src = this.src">
                     @endforeach

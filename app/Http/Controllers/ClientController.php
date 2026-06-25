@@ -64,20 +64,26 @@ class ClientController extends Controller
         return view('client.orders', compact('orders'));
     }
 
-    public function viewOrder($id): View
+    public function viewOrder(Order $order): View
     {
-        $order = Order::where('user_id', auth()->id())
-            ->with('details.product')
-            ->findOrFail($id);
+        if ($order->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $order->load('details.product');
 
         return view('client.order-show', compact('order'));
     }
 
-    public function cancelOrder($id): RedirectResponse
+    public function cancelOrder(Order $order): RedirectResponse
     {
-        $order = Order::where('user_id', auth()->id())
-            ->where('status', 'pending')
-            ->findOrFail($id);
+        if ($order->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        if ($order->status !== 'pending') {
+            return back()->with('error', 'Seules les commandes en attente peuvent être annulées.');
+        }
 
         $order->update(['status' => 'cancelled']);
 

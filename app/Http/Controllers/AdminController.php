@@ -30,22 +30,19 @@ class AdminController extends Controller
         return view('admin.users', compact('users'));
     }
 
-    public function updateUserRole(Request $request, $id): RedirectResponse
+    public function updateUserRole(Request $request, User $user): RedirectResponse
     {
         $request->validate([
             'role' => ['required', 'string', 'in:client,seller,employee,admin'],
         ]);
 
-        $user = User::findOrFail($id);
         $user->update(['role' => $request->role]);
 
         return back()->with('success', 'Rôle mis à jour avec succès.');
     }
 
-    public function deleteUser($id): RedirectResponse
+    public function deleteUser(User $user): RedirectResponse
     {
-        $user = User::findOrFail($id);
-
         if ($user->isAdmin()) {
             return back()->with('error', 'Impossible de supprimer un administrateur.');
         }
@@ -65,17 +62,15 @@ class AdminController extends Controller
         return view('admin.products', compact('products'));
     }
 
-    public function approveProduct($id): RedirectResponse
+    public function approveProduct(Product $product): RedirectResponse
     {
-        $product = Product::findOrFail($id);
         $product->update(['status' => 'active']);
 
         return back()->with('success', 'Produit approuvé avec succès.');
     }
 
-    public function rejectProduct($id): RedirectResponse
+    public function rejectProduct(Product $product): RedirectResponse
     {
-        $product = Product::findOrFail($id);
         $product->update(['status' => 'rejected']);
 
         return back()->with('success', 'Produit rejeté.');
@@ -112,9 +107,9 @@ class AdminController extends Controller
         return redirect()->route('admin.trainings')->with('success', 'Formation créée avec succès.');
     }
 
-    public function deleteTraining($id): RedirectResponse
+    public function deleteTraining(Training $training): RedirectResponse
     {
-        Training::findOrFail($id)->delete();
+        $training->delete();
 
         return back()->with('success', 'Formation supprimée avec succès.');
     }
@@ -125,9 +120,8 @@ class AdminController extends Controller
         return view('admin.complaints', compact('complaints'));
     }
 
-    public function resolveComplaint($id): RedirectResponse
+    public function resolveComplaint(Complaint $complaint): RedirectResponse
     {
-        $complaint = Complaint::findOrFail($id);
         $complaint->update(['status' => 'resolved']);
 
         return back()->with('success', 'Réclamation résolue.');

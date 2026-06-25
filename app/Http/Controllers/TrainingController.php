@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Training;
+use Illuminate\View\View;
 
 class TrainingController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $trainings = Training::with('creator')->paginate(12);
         return view('trainings.index', compact('trainings'));
     }
 
-    public function watch($id)
+    public function watch(Training $training): View
     {
-        $training = Training::with('creator')->findOrFail($id);
+        $training->load('creator');
         return view('trainings.watch', compact('training'));
     }
 }

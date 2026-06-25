@@ -13,7 +13,7 @@ class CartController extends Controller
     {
         $cart = session()->get('cart', []);
 
-        $products = [];
+        $products = collect();
         $total = 0;
 
         if (!empty($cart)) {
@@ -45,6 +45,10 @@ class CartController extends Controller
         $currentQty = $cart[$product->id]['quantity'] ?? 0;
         $newQty = min($currentQty + $quantity, $product->stock);
 
+        if ($newQty < 1) {
+            return back()->with('error', 'Stock insuffisant.');
+        }
+
         $cart[$product->id] = [
             'quantity' => $newQty,
         ];
@@ -63,7 +67,9 @@ class CartController extends Controller
         $cart = session()->get('cart', []);
 
         if (isset($cart[$id])) {
-            $cart[$id]['quantity'] = $request->integer('quantity');
+            $product = Product::find($id);
+            $maxQty = $product ? $product->stock : 999;
+            $cart[$id]['quantity'] = min($request->integer('quantity'), $maxQty);
             session()->put('cart', $cart);
         }
 

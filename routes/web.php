@@ -30,22 +30,22 @@ Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
 Route::get('/trainings', [TrainingController::class, 'index'])->name('trainings.index');
 Route::get('/trainings/{training}/watch', [TrainingController::class, 'watch'])->name('trainings.watch');
 
-Route::middleware('throttle:10,1')->group(function () {
-    Route::get('/diagnosis', [DiagnosisController::class, 'index'])->name('diagnosis.index');
-    Route::post('/diagnosis', [DiagnosisController::class, 'analyze'])->name('diagnosis.analyze');
-});
+Route::get('/diagnosis', [DiagnosisController::class, 'index'])->name('diagnosis.index');
+Route::post('/diagnosis', [DiagnosisController::class, 'analyze'])->middleware('throttle:10,1')->name('diagnosis.analyze');
 
 /*
 |--------------------------------------------------------------------------
 | Authentication Routes
 |--------------------------------------------------------------------------
 */
+Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+Route::get('/password/reset', [ResetPasswordController::class, 'showResetForm'])->name('password.request');
+Route::get('/password/reset/{token}', [ResetPasswordController::class, 'showNewPasswordForm'])->name('password.reset');
+
 Route::middleware('throttle:5,1')->group(function () {
-    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
-    Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'register']);
-    Route::get('/password/reset', [ResetPasswordController::class, 'showResetForm'])->name('password.request');
     Route::post('/password/email', [ResetPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
     Route::post('/password/reset', [ResetPasswordController::class, 'reset'])->name('password.update');
 });
@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:client'])->prefix('client')->name('client.')->g
     Route::get('/orders/{order}', [ClientController::class, 'viewOrder'])->name('order.show');
     Route::post('/orders/{order}/cancel', [ClientController::class, 'cancelOrder'])->name('order.cancel');
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
+    Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
 });
 
@@ -157,6 +158,19 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/trainings/create', [AdminController::class, 'createTraining'])->name('trainings.create');
     Route::post('/trainings', [AdminController::class, 'storeTraining'])->name('trainings.store');
     Route::delete('/trainings/{training}', [AdminController::class, 'deleteTraining'])->name('trainings.delete');
+
+    Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
+    Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
+    Route::delete('/categories/{category}', [AdminController::class, 'deleteCategory'])->name('categories.delete');
+
+    Route::get('/jobs', [AdminController::class, 'jobs'])->name('jobs');
+    Route::post('/jobs', [AdminController::class, 'storeJob'])->name('jobs.store');
+    Route::put('/jobs/{job}/toggle', [AdminController::class, 'toggleJob'])->name('jobs.toggle');
+    Route::delete('/jobs/{job}', [AdminController::class, 'deleteJob'])->name('jobs.delete');
+    Route::put('/applications/{application}', [AdminController::class, 'updateApplication'])->name('applications.update');
+
+    Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
+    Route::put('/orders/{order}', [AdminController::class, 'updateOrderStatus'])->name('orders.update');
 
     Route::get('/complaints', [AdminController::class, 'complaints'])->name('complaints');
     Route::post('/complaints/{complaint}/resolve', [AdminController::class, 'resolveComplaint'])->name('complaints.resolve');

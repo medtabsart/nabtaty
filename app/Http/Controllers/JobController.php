@@ -27,10 +27,14 @@ class JobController extends Controller
 
     public function apply(Request $request, Job $job): RedirectResponse
     {
-        $employee = auth()->user()->employee;
+        abort_unless($job->status === 'active', 404);
+
+        $employee = auth()->user()->isEmployee() ? auth()->user()->employee : null;
 
         if (!$employee) {
-            return back()->with('error', 'Vous devez être un travailleur pour postuler.');
+            return auth()->user()->isEmployee()
+                ? redirect()->route('employee.profile')->with('error', 'Complétez votre profil avant de postuler.')
+                : back()->with('error', 'Vous devez être un travailleur pour postuler.');
         }
 
         $existing = JobApplication::where('job_listing_id', $job->id)

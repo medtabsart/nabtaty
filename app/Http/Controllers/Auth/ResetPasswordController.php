@@ -15,6 +15,14 @@ class ResetPasswordController extends Controller
         return view('auth.passwords.email');
     }
 
+    public function showNewPasswordForm(Request $request, string $token): View
+    {
+        return view('auth.passwords.reset', [
+            'token' => $token,
+            'email' => $request->query('email'),
+        ]);
+    }
+
     public function sendResetLinkEmail(Request $request): RedirectResponse
     {
         $request->validate([

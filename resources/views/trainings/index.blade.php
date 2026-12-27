@@ -21,7 +21,7 @@
         <i class="fas fa-play-circle text-white text-5xl opacity-80"></i>
     </div>
 @else
-    <img src="/images/placeholder.png" alt="{{ $training->title }}" class="w-full h-48 object-cover bg-gray-200">
+    <img src="{{ asset('images/placeholder.svg') }}" alt="{{ $training->title }}" class="w-full h-48 object-cover bg-gray-200">
 @endif
             </div>
             <div class="p-4">

@@ -2,24 +2,42 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Catégories de base et compte administrateur. Peut être relancé sans risque.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        foreach (['Plantes', 'Semences', 'Engrais', 'Outils agricoles', 'Irrigation', 'Fruits et légumes'] as $name) {
+            Category::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $email = config('services.admin.email');
+
+        if (User::where('email', $email)->exists()) {
+            return;
+        }
+
+        // Sans ADMIN_PASSWORD dans .env, un mot de passe aléatoire est affiché une seule fois
+        $password = config('services.admin.password') ?: Str::password(16);
+
+        User::create([
+            'name' => 'Administrateur',
+            'email' => $email,
+            'password' => $password,
+            'role' => 'admin',
         ]);
+
+        $this->command?->info("Administrateur : {$email}");
+
+        if (!config('services.admin.password')) {
+            $this->command?->warn("Mot de passe généré : {$password}");
+        }
     }
 }

@@ -37,6 +37,7 @@ class EmployeeController extends Controller
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],
             'skills' => ['nullable', 'string', 'max:2000'],
+            'is_available' => ['nullable', 'boolean'],
         ]);
 
         $user = auth()->user();
@@ -51,6 +52,7 @@ class EmployeeController extends Controller
                 'address' => $request->address,
                 'city' => $request->city,
                 'skills' => $request->skills,
+                'is_available' => $request->boolean('is_available'),
             ]
         );
 
@@ -61,13 +63,10 @@ class EmployeeController extends Controller
     {
         $employee = auth()->user()->employee;
 
-        $applications = collect();
-        if ($employee) {
-            $applications = JobApplication::where('employee_id', $employee->id)
+        $applications = JobApplication::where('employee_id', $employee?->id ?? 0)
                 ->with('jobListing.creator')
                 ->latest()
                 ->paginate(10);
-        }
 
         return view('employee.applications', compact('applications'));
     }

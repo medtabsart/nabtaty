@@ -27,20 +27,20 @@
                             <i class="fas fa-map-marker-alt"></i> {{ $job->location ?? 'Lieu non spécifié' }}
                         </p>
                         <p class="text-gray-600 mb-2">
-                            <i class="fas fa-money-bill"></i> {{ number_format($job->salary, 2) }} MAD / mois
+                            <i class="fas fa-money-bill"></i> {{ number_format((float) $job->salary, 2) }} MAD / mois
                         </p>
                         <p class="text-gray-600 mb-4">
                             {{ Str::limit($job->description ?? 'Aucune description', 150) }}
                         </p>
                         <p class="text-gray-500 text-sm">
-                            <i class="fas fa-user"></i> Publié par: {{ $job->creator->name }}
+                            <i class="fas fa-user"></i> Publié par: {{ $job->creator->name ?? 'Utilisateur inconnu' }}
                         </p>
                     </div>
                     <div>
                         @auth
                             @if(Auth::user()->isEmployee())
                                 @php
-                                    $hasApplied = $job->applications->where('employee_id', Auth::user()->employee->id)->first();
+                                    $hasApplied = $job->applications->where('employee_id', Auth::user()->employee?->id)->first();
                                 @endphp
                                 @if(!$hasApplied)
                                 <form action="{{ route('jobs.apply', $job->id) }}" method="POST">
@@ -86,9 +86,9 @@
                             <i class="fas fa-user text-[#2e7d32]"></i>
                         </div>
                         <div>
-                            <p class="font-semibold">{{ $worker->user->name }}</p>
+                            <p class="font-semibold">{{ $worker->user->name ?? '' }}</p>
                             <p class="text-sm text-gray-600">{{ $worker->profession ?? 'Travailleur agricole' }}</p>
-                            <p class="text-sm text-[#2e7d32]">{{ number_format($worker->salary, 2) }} MAD/mois</p>
+                            <p class="text-sm text-[#2e7d32]">{{ number_format((float) $worker->salary, 2) }} MAD/mois</p>
                         </div>
                     </div>
                 </div>

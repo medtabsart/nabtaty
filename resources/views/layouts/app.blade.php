@@ -10,7 +10,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Custom Styles -->
-    <style>
+    <style type="text/tailwindcss">
         :root {
             --primary-green: #2e7d32;
             --secondary-green: #4caf50;
@@ -62,7 +62,7 @@
                 <div class="hidden md:flex flex-1 max-w-xl mx-8">
                     <form action="{{ route('products.index') }}" method="GET" class="w-full">
                         <div class="relative">
-                            <input type="text" name="search" placeholder="Rechercher produits, emplois, formations..."
+                            <input type="text" name="search" placeholder="Rechercher des produits..."
                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#2e7d32]">
                             <button type="submit" class="absolute right-3 top-2 text-gray-400">
                                 <i class="fas fa-search"></i>
@@ -77,6 +77,9 @@
                     </a>
                     <a href="{{ route('jobs.index') }}" class="text-gray-700 hover:text-[#2e7d32]">
                         <i class="fas fa-briefcase mr-1"></i> Emplois
+                    </a>
+                    <a href="{{ route('diagnosis.index') }}" class="text-gray-700 hover:text-[#2e7d32]">
+                        <i class="fas fa-stethoscope mr-1"></i> Diagnostic
                     </a>
                     <a href="{{ route('trainings.index') }}" class="text-gray-700 hover:text-[#2e7d32]">
                         <i class="fas fa-graduation-cap mr-1"></i> Formations
@@ -103,7 +106,7 @@
                                     <a href="{{ route('client.orders') }}" class="block px-4 py-2 hover:bg-gray-100">
                                         <i class="fas fa-box mr-2"></i> Mes Commandes
                                     </a>
-                                    <a href="{{ route('wishlist.add', 0) }}" class="block px-4 py-2 hover:bg-gray-100">
+                                    <a href="{{ route('client.wishlist') }}" class="block px-4 py-2 hover:bg-gray-100">
                                         <i class="fas fa-heart mr-2"></i> Wishlist
                                     </a>
                                 @elseif(Auth::user()->isSeller())
@@ -154,6 +157,18 @@
                 <a href="{{ route('products.index') }}" class="block py-2">Produits</a>
                 <a href="{{ route('jobs.index') }}" class="block py-2">Emplois</a>
                 <a href="{{ route('trainings.index') }}" class="block py-2">Formations</a>
+                <a href="{{ route('diagnosis.index') }}" class="block py-2">Diagnostic</a>
+                @auth
+                    @php $dashboard = ['client' => 'client.dashboard', 'seller' => 'seller.dashboard', 'employee' => 'employee.dashboard', 'admin' => 'admin.dashboard'][Auth::user()->role] ?? 'home'; @endphp
+                    <a href="{{ route($dashboard) }}" class="block py-2 text-[#2e7d32]">Mon espace</a>
+                    @if(Auth::user()->isClient())
+                        <a href="{{ route('cart.index') }}" class="block py-2">Panier</a>
+                    @endif
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="block py-2 text-red-600">Déconnexion</button>
+                    </form>
+                @endauth
                 @guest
                     <a href="{{ route('login') }}" class="block py-2 text-[#2e7d32]">Connexion</a>
                     <a href="{{ route('register') }}" class="block py-2 btn-primary text-center">Inscription</a>
@@ -179,6 +194,19 @@
         </div>
     @endif
 
+    {{-- Validation errors (les pages de connexion et d'inscription affichent les leurs) --}}
+    @if($errors->any() && !request()->routeIs('login', 'register', 'password.*', 'diagnosis.*'))
+        <div class="container mx-auto px-4 mt-4">
+            <div class="alert-error" role="alert">
+                <ul class="list-disc list-inside">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
     {{-- Main Content --}}
     <main class="min-h-screen py-8">
         @yield('content')
@@ -187,7 +215,7 @@
     {{-- Footer --}}
     <footer class="bg-[#1b5e20] text-white py-12 mt-12">
         <div class="container mx-auto px-4">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
                     <div class="flex items-center space-x-2 mb-4">
                         <i class="fas fa-leaf text-2xl"></i>
@@ -202,28 +230,6 @@
                         <li><a href="{{ route('jobs.index') }}" class="hover:text-white">Emplois</a></li>
                         <li><a href="{{ route('trainings.index') }}" class="hover:text-white">Formations</a></li>
                     </ul>
-                </div>
-                <div>
-                    <h4 class="font-bold mb-4">Support</h4>
-                    <ul class="space-y-2 text-gray-300">
-                        <li><a href="#">Centre d'aide</a></li>
-                        <li><a href="#">Contact</a></li>
-                        <li><a href="#">Conditions d'utilisation</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-bold mb-4">Newsletter</h4>
-                    <p class="text-gray-300 mb-2">Recevez nos conseils agricoles</p>
-                    <form method="POST" action="#">
-                        @csrf
-                        <div class="flex">
-                            <input type="email" name="email" placeholder="Votre email" required
-                                   class="flex-1 px-3 py-2 rounded-l-lg text-gray-700">
-                            <button type="submit" class="bg-[#4caf50] px-4 rounded-r-lg hover:bg-[#66bb6a]">
-                                <i class="fas fa-paper-plane"></i>
-                            </button>
-                        </div>
-                    </form>
                 </div>
             </div>
             <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-300">

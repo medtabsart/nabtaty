@@ -10,7 +10,7 @@
             {{-- Product Images --}}
             <div>
                 <div class="bg-gray-100 rounded-lg overflow-hidden mb-4">
-                    <img src="{{ asset('storage/' . e($product->main_image ?? 'default-product.jpg')) }}"
+                    <img src="{{ $product->image_url }}"
                          alt="{{ e($product->name) }}" id="mainImage" class="w-full h-96 object-cover">
                 </div>
                 @if($product->images->count() > 1)
@@ -87,7 +87,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
             @foreach($relatedProducts as $related)
             <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
-                <img src="{{ asset('storage/' . ($related->main_image ?? 'default-product.jpg')) }}" 
+                <img src="{{ $related->image_url }}" 
                      alt="{{ $related->name }}" class="w-full h-40 object-cover">
                 <div class="p-4">
                     <h3 class="font-semibold">{{ $related->name }}</h3>

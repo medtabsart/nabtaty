@@ -76,7 +76,7 @@ Priorité aux solutions utiles et actionnables.
 }
 PROMPT;
 
-    public function analyze(string $description = '', string $base64Image = null, string $mimeType = 'image/jpeg')
+    public function analyze(string $description = '', ?string $base64Image = null, string $mimeType = 'image/jpeg')
     {
         $apiKey = config('services.gemini.key');
         
@@ -84,7 +84,7 @@ PROMPT;
             throw new \Exception('Gemini API key is not configured. Please add GEMINI_API_KEY to your .env file.');
         }
 
-        $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' . $apiKey;
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . config('services.gemini.model') . ':generateContent';
 
         $parts = [];
         
@@ -104,13 +104,16 @@ PROMPT;
         }
 
         // Add text part (description and prompt)
-        $textPrompt = "System Instruction:\n" . $this->systemPrompt . "\n\nUser Input:\n" . ($description ?: 'Analyze this plant image.');
+        $textPrompt = $description ?: 'Analyze this plant image.';
         
         $parts[] = [
             'text' => $textPrompt
         ];
 
         $payload = [
+            'system_instruction' => [
+                'parts' => [['text' => $this->systemPrompt]],
+            ],
             'contents' => [
                 [
                     'parts' => $parts
@@ -121,7 +124,10 @@ PROMPT;
             ]
         ];
 
-        $response = Http::post($url, $payload);
+        // La clé passe dans un en-tête pour ne jamais apparaître dans les URLs ni les logs
+        $response = Http::withHeaders(['x-goog-api-key' => $apiKey])
+            ->timeout(60)
+            ->post($url, $payload);
 
         if ($response->successful()) {
             $data = $response->json();

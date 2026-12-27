@@ -81,7 +81,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
             @foreach($featuredProducts as $product)
             <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
-                <img src="{{ asset('storage/' . ($product->main_image ?? 'default-product.jpg')) }}" 
+                <img src="{{ $product->image_url }}" 
                      alt="{{ $product->name }}" class="w-full h-48 object-cover">
                 <div class="p-4">
                     <h3 class="font-semibold text-lg mb-2 line-clamp-1">{{ $product->name }}</h3>

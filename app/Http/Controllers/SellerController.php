@@ -110,13 +110,21 @@ class SellerController extends Controller
             'images.*' => ['image', 'max:2048'],
         ]);
 
-        $product->update([
+        $product->fill([
             'category_id' => $request->category_id,
             'name' => $request->name,
             'description' => $request->description,
             'price' => $request->price,
             'stock' => $request->stock,
         ]);
+
+        // Un changement de contenu repasse par la validation de l'administrateur
+        // (le prix et le stock seuls ne la demandent pas).
+        if ($product->isDirty(['name', 'description', 'category_id']) || $request->hasFile('images') || $product->status === 'archived') {
+            $product->status = 'pending';
+        }
+
+        $product->save();
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $index => $image) {
@@ -137,6 +145,13 @@ class SellerController extends Controller
     public function destroyProduct(Product $product): RedirectResponse
     {
         $this->authorizeSellerProduct($product);
+
+        // Un produit déjà commandé est archivé pour conserver l'historique des commandes
+        if ($product->orderDetails()->exists()) {
+            $product->update(['status' => 'archived']);
+
+            return back()->with('success', 'Produit archivé (il figure dans des commandes).');
+        }
 
         foreach ($product->images as $image) {
             Storage::disk('public')->delete($image->image_path);
@@ -162,7 +177,11 @@ class SellerController extends Controller
     public function orders(): View
     {
         $orders = Order::whereHas('details.product', fn($q) => $q->where('user_id', auth()->id()))
-            ->with(['details.product', 'user'])
+            ->with([
+                'details' => fn($q) => $q->whereHas('product', fn($p) => $p->where('user_id', auth()->id())),
+                'details.product',
+                'user',
+            ])
             ->latest()
             ->paginate(20);
 

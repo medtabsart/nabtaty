@@ -38,10 +38,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     @foreach($products as $product)
                     <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
-                        @php
-                            $imagePath = $product->main_image ?? 'default-product.jpg';
-                        @endphp
-                        <img src="{{ asset('storage/' . $imagePath) }}" 
+                        <img src="{{ $product->image_url }}" 
                              alt="{{ $product->name }}" class="w-full h-48 object-cover">
                         <div class="p-4">
                             <h3 class="font-semibold text-lg mb-2 line-clamp-1">{{ $product->name }}</h3>

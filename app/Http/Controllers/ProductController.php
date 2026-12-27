@@ -17,7 +17,7 @@ class ProductController extends Controller
         }
 
         if (request()->has('search')) {
-            $search = request()->input('search');
+            $search = (string) request()->string('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('description', 'like', "%{$search}%");

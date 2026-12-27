@@ -41,6 +41,18 @@ class Product extends Model
         return $this->hasMany(ProductImage::class);
     }
 
+    public function getImageUrlAttribute(): string
+    {
+        return $this->main_image
+            ? asset('storage/' . $this->main_image)
+            : asset('images/placeholder.svg');
+    }
+
+    public function orderDetails(): HasMany
+    {
+        return $this->hasMany(OrderDetail::class);
+    }
+
     public function getMainImageAttribute(): ?string
     {
         $primaryImage = $this->images->where('is_primary', true)->first();

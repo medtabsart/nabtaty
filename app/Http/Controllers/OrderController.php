@@ -19,9 +19,6 @@ class OrderController extends Controller
             return back()->with('error', 'Votre panier est vide.');
         }
 
-        $productIds = array_keys($cart);
-        $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
-
         $request->validate([
             'shipping_address' => ['required', 'string', 'max:500'],
             'shipping_city' => ['required', 'string', 'max:100'],
@@ -30,15 +27,21 @@ class OrderController extends Controller
         ]);
 
         try {
-            $order = DB::transaction(function () use ($cart, $products, $request) {
+            $order = DB::transaction(function () use ($cart, $request) {
+                // Verrouille les lignes pour éviter de vendre deux fois le même stock
+                $products = Product::whereIn('id', array_keys($cart))->lockForUpdate()->get()->keyBy('id');
                 $total = 0;
                 $details = [];
 
                 foreach ($cart as $id => $item) {
                     $product = $products[$id] ?? null;
 
-                    if (!$product || $product->stock < $item['quantity']) {
-                        throw new \Exception("Stock insuffisant pour : {$product?->name}");
+                    if (!$product || $product->status !== 'active') {
+                        throw new \DomainException('Un produit de votre panier n\'est plus disponible. Retirez-le puis réessayez.');
+                    }
+
+                    if ($product->stock < $item['quantity']) {
+                        throw new \DomainException("Stock insuffisant pour : {$product->name}");
                     }
 
                     $subtotal = $product->price * $item['quantity'];
@@ -77,7 +80,7 @@ class OrderController extends Controller
 
             return redirect()->route('client.order.show', $order->id)
                 ->with('success', 'Commande passée avec succès.');
-        } catch (\Exception $e) {
+        } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
     }

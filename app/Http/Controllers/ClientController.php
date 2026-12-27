@@ -85,7 +85,7 @@ class ClientController extends Controller
             return back()->with('error', 'Seules les commandes en attente peuvent être annulées.');
         }
 
-        $order->update(['status' => 'cancelled']);
+        $order->cancel();
 
         return back()->with('success', 'Commande annulée avec succès.');
     }

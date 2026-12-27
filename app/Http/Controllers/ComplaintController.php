@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Complaint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ComplaintController extends Controller
@@ -23,7 +24,7 @@ class ComplaintController extends Controller
         $request->validate([
             'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
-            'order_id' => ['nullable', 'exists:orders,id'],
+            'order_id' => ['nullable', Rule::exists('orders', 'id')->where('user_id', auth()->id())],
         ]);
 
         Complaint::create([

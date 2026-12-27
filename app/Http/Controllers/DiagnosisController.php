@@ -49,7 +49,7 @@ class DiagnosisController extends Controller
 
         } catch (\Exception $e) {
             Log::error('Diagnosis Error: ' . $e->getMessage());
-            return back()->with('error', 'Une erreur est survenue lors du diagnostic: ' . $e->getMessage());
+            return back()->with('error', 'Le diagnostic est indisponible pour le moment. Veuillez réessayer plus tard.');
         }
     }
 }

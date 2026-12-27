@@ -35,6 +35,8 @@ class CartController extends Controller
 
     public function add(Request $request, Product $product): RedirectResponse
     {
+        abort_unless($product->status === 'active', 404);
+
         $request->validate([
             'quantity' => ['integer', 'min:1', 'max:' . ($product->stock ?: 999)],
         ]);
@@ -68,7 +70,15 @@ class CartController extends Controller
 
         if (isset($cart[$id])) {
             $product = Product::find($id);
-            $maxQty = $product ? $product->stock : 999;
+            $maxQty = $product && $product->status === 'active' ? $product->stock : 0;
+
+            if ($maxQty < 1) {
+                unset($cart[$id]);
+                session()->put('cart', $cart);
+
+                return redirect()->route('cart.index')->with('error', 'Ce produit n\'est plus disponible.');
+            }
+
             $cart[$id]['quantity'] = min($request->integer('quantity'), $maxQty);
             session()->put('cart', $cart);
         }
